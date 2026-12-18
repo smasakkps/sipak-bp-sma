@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { School, Save, Download, Upload, RotateCcw, CheckCircle2, CloudUpload, CloudDownload, GitBranch, ExternalLink, Copy } from 'lucide-react';
 
-const GH_SYNC_KEY = 'sipak_bp_github_sync';
+const GH_SYNC_KEY = 'sipak_bp_github_sync_v2';
 
 function toBase64Utf8(str) {
   const bytes = new TextEncoder().encode(str);
@@ -41,7 +41,7 @@ export default function PengaturanView({
       // ignore
     }
     return {
-      repo: 'smasakkps/sipak-bp-sma',
+      repo: 'smasakkps/sipak-bp-data',
       branch: 'main',
       filePath: 'data/administrasi-guru.json',
       token: '',
@@ -145,6 +145,9 @@ export default function PengaturanView({
       }
       const res = await fetch(apiUrl, { headers });
       if (!res.ok) {
+        if (res.status === 404 && !ghConfig.token.trim()) {
+          throw new Error('Repositori tujuan bersifat Private. Masukkan GitHub PAT (izin repo) terlebih dahulu untuk menarik data.');
+        }
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || `HTTP ${res.status}`);
       }
