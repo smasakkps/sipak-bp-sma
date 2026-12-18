@@ -1,9 +1,30 @@
 import React, { useRef, useState } from 'react';
-import { School, Save, Download, Upload, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { School, Save, Download, Upload, RotateCcw, CheckCircle2, CloudUpload, CloudDownload, GitBranch } from 'lucide-react';
+
+const GH_SYNC_KEY = 'sipak_bp_github_sync';
+
+function toBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary);
+}
+
+function fromBase64Utf8(b64) {
+  const binary = atob(b64.replace(/\n/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 export default function PengaturanView({
   profil,
   setProfil,
+  getExportPayload,
   onBackupJson,
   onRestoreJson,
   onResetAll,
@@ -11,6 +32,32 @@ export default function PengaturanView({
   const [form, setForm] = useState(profil);
   const [savedToast, setSavedToast] = useState(false);
   const fileInputRef = useRef(null);
+
+  const [ghConfig, setGhConfig] = useState(() => {
+    try {
+      const saved = localStorage.getItem(GH_SYNC_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {
+      repo: 'smasakkps/sipak-bp-sma',
+      branch: 'main',
+      filePath: 'data/administrasi-guru.json',
+      token: '',
+    };
+  });
+  const [syncStatus, setSyncStatus] = useState({ type: '', msg: '' });
+  const [syncLoading, setSyncLoading] = useState(false);
+
+  const saveGhConfig = (next) => {
+    setGhConfig(next);
+    try {
+      localStorage.setItem(GH_SYNC_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -33,6 +80,86 @@ export default function PengaturanView({
       }
     };
     reader.readAsText(file);
+  };
+
+  const handlePushToGitHub = async () => {
+    if (!ghConfig.token.trim()) {
+      setSyncStatus({
+        type: 'error',
+        msg: 'Masukkan GitHub Personal Access Token (PAT) terlebih dahulu untuk menyimpan data langsung ke GitHub.',
+      });
+      return;
+    }
+    setSyncLoading(true);
+    setSyncStatus({ type: '', msg: '' });
+    try {
+      const apiUrl = `https://api.github.com/repos/${ghConfig.repo.trim()}/contents/${ghConfig.filePath.trim()}`;
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${ghConfig.token.trim()}`,
+      };
+
+      let sha = undefined;
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+
+      const contentStr = JSON.stringify(getExportPayload(), null, 2);
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `Sync data administrasi guru PAK (${new Date().toLocaleString('id-ID')})`,
+          content: toBase64Utf8(contentStr),
+          branch: ghConfig.branch,
+          ...(sha ? { sha } : {}),
+        }),
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${putRes.status}`);
+      }
+
+      setSyncStatus({
+        type: 'success',
+        msg: `Seluruh data lokal berhasil disimpan ke GitHub (${ghConfig.repo}/${ghConfig.filePath})!`,
+      });
+    } catch (err) {
+      setSyncStatus({ type: 'error', msg: `Gagal mengirim ke GitHub: ${err.message}` });
+    } finally {
+      setSyncLoading(false);
+    }
+  };
+
+  const handlePullFromGitHub = async () => {
+    setSyncLoading(true);
+    setSyncStatus({ type: '', msg: '' });
+    try {
+      const apiUrl = `https://api.github.com/repos/${ghConfig.repo.trim()}/contents/${ghConfig.filePath.trim()}?ref=${encodeURIComponent(ghConfig.branch)}`;
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (ghConfig.token.trim()) {
+        headers.Authorization = `Bearer ${ghConfig.token.trim()}`;
+      }
+      const res = await fetch(apiUrl, { headers });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${res.status}`);
+      }
+      const fileObj = await res.json();
+      const parsed = JSON.parse(fromBase64Utf8(fileObj.content));
+      onRestoreJson(parsed);
+      setSyncStatus({
+        type: 'success',
+        msg: `Data berhasil dipulihkan dari GitHub (${ghConfig.repo}/${ghConfig.filePath})!`,
+      });
+    } catch (err) {
+      setSyncStatus({ type: 'error', msg: `Gagal mengambil data dari GitHub: ${err.message}` });
+    } finally {
+      setSyncLoading(false);
+    }
   };
 
   return (
@@ -158,11 +285,89 @@ export default function PengaturanView({
         </form>
       </div>
 
+      {/* Sinkronisasi Cloud ke GitHub */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div className="flex items-center gap-3 border-b border-slate-100 pb-4 mb-4">
+          <div className="rounded-xl bg-slate-900 p-2.5 text-white">
+            <GitBranch className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">Sinkronisasi Data Administrasi ke GitHub</h3>
+            <p className="text-xs text-slate-500">
+              Simpan dan sinkronkan seluruh data lokal (Jurnal, Presensi, Nilai, Modul, Bank Soal, Profil) langsung ke repositori GitHub Anda agar dapat diakses dari perangkat mana saja.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs mb-4">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Repositori (owner/repo)</label>
+            <input
+              value={ghConfig.repo}
+              onChange={(e) => saveGhConfig({ ...ghConfig, repo: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Path File Data</label>
+            <input
+              value={ghConfig.filePath}
+              onChange={(e) => saveGhConfig({ ...ghConfig, filePath: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">GitHub PAT (disimpan lokal di browser)</label>
+            <input
+              type="password"
+              placeholder="ghp_... atau github_pat_..."
+              value={ghConfig.token}
+              onChange={(e) => saveGhConfig({ ...ghConfig, token: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2"
+            />
+          </div>
+        </div>
+
+        {syncStatus.msg && (
+          <div
+            className={`mb-4 rounded-xl px-4 py-2.5 text-xs font-semibold border ${
+              syncStatus.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}
+          >
+            {syncStatus.msg}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={syncLoading}
+            onClick={handlePushToGitHub}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white px-4 py-2.5 text-xs font-bold cursor-pointer"
+          >
+            <CloudUpload className="w-4 h-4" />
+            {syncLoading ? 'Memproses...' : 'Kirim Data Lokal ke GitHub'}
+          </button>
+
+          <button
+            type="button"
+            disabled={syncLoading}
+            onClick={handlePullFromGitHub}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 px-4 py-2.5 text-xs font-bold cursor-pointer"
+          >
+            <CloudDownload className="w-4 h-4" />
+            Tarik Data dari GitHub
+          </button>
+        </div>
+      </div>
+
       {/* Backup & Restore */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 className="text-base font-bold text-slate-900 mb-1">Cadangkan &amp; Pulihkan Data Administrasi (JSON)</h3>
+        <h3 className="text-base font-bold text-slate-900 mb-1">Cadangkan &amp; Pulihkan Data Offline (File JSON)</h3>
         <p className="text-xs text-slate-500 mb-4">
-          Unduh seluruh data Modul Ajar, Jurnal, Presensi, Nilai, Bank Soal, dan Catatan Konseling dalam satu file cadangan agar aman saat berganti komputer.
+          Unduh seluruh data Modul Ajar, Jurnal, Presensi, Nilai, Bank Soal, dan Catatan Konseling dalam satu file cadangan JSON.
         </p>
         <div className="flex flex-wrap gap-3">
           <button

@@ -100,19 +100,21 @@ export default function App() {
     });
   };
 
+  const getExportPayload = () => ({
+    exportedAt: new Date().toISOString(),
+    profil,
+    moduls,
+    promesJadwal,
+    jurnal,
+    siswa,
+    presensi,
+    nilai,
+    bankSoal,
+    pembinaan,
+  });
+
   const handleBackupJson = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      profil,
-      moduls,
-      promesJadwal,
-      jurnal,
-      siswa,
-      presensi,
-      nilai,
-      bankSoal,
-      pembinaan,
-    };
+    const payload = getExportPayload();
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -362,6 +364,7 @@ export default function App() {
             <PengaturanView
               profil={profil}
               setProfil={setProfil}
+              getExportPayload={getExportPayload}
               onBackupJson={handleBackupJson}
               onRestoreJson={handleRestoreJson}
               onResetAll={handleResetAll}
