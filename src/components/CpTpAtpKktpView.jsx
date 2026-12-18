@@ -29,6 +29,7 @@ export default function CpTpAtpKktpView({
   setSelectedKelas,
   onSaveModul,
   onDeleteModul,
+  isReadOnly = false,
 }) {
   const [subTab, setSubTab] = useState('atp'); // 'cp' | 'atp' | 'kktp'
   const [semesterFilter, setSemesterFilter] = useState('all');
@@ -436,13 +437,15 @@ export default function CpTpAtpKktpView({
               </span>
             </div>
 
-            <button
-              onClick={openNewTpModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Tambah TP / ATP Baru
-            </button>
+            {!isReadOnly && (
+              <button
+                onClick={openNewTpModal}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah TP / ATP Baru
+              </button>
+            )}
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
@@ -455,7 +458,7 @@ export default function CpTpAtpKktpView({
                     <th className="py-3 px-4">Materi &amp; Tujuan Pembelajaran (TP)</th>
                     <th className="py-3 px-4">Alur Tujuan Pembelajaran (ATP)</th>
                     <th className="py-3 px-4 w-20 text-center">JP</th>
-                    <th className="no-print py-3 px-4 w-24 text-center">Aksi</th>
+                    {!isReadOnly && <th className="no-print py-3 px-4 w-24 text-center">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs">
@@ -501,28 +504,30 @@ export default function CpTpAtpKktpView({
                       <td className="py-3.5 px-4 align-top text-center font-bold text-slate-800">
                         {m.alokasiJp} JP
                       </td>
-                      <td className="no-print py-3.5 px-4 align-top text-center">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            onClick={() => openEditTpModal(m)}
-                            title="Edit TP / ATP"
-                            className="p-1.5 rounded-lg text-blue-700 hover:bg-blue-50 cursor-pointer"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (window.confirm(`Hapus TP ${m.kodeTp} (${m.judul})?`)) {
-                                onDeleteModul(m.id);
-                              }
-                            }}
-                            title="Hapus"
-                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
+                      {!isReadOnly && (
+                        <td className="no-print py-3.5 px-4 align-top text-center">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => openEditTpModal(m)}
+                              title="Edit TP / ATP"
+                              className="p-1.5 rounded-lg text-blue-700 hover:bg-blue-50 cursor-pointer"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (window.confirm(`Hapus TP ${m.kodeTp} (${m.judul})?`)) {
+                                  onDeleteModul(m.id);
+                                }
+                              }}
+                              title="Hapus"
+                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -575,13 +580,15 @@ export default function CpTpAtpKktpView({
                       <p className="text-xs text-slate-600 mt-0.5">{m.tp}</p>
                     </div>
                     <div className="no-print flex items-center gap-2">
-                      <button
-                        onClick={() => openEditTpModal(m)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Ubah Kriteria
-                      </button>
+                      {!isReadOnly && (
+                        <button
+                          onClick={() => openEditTpModal(m)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Ubah Kriteria
+                        </button>
+                      )}
                       <button
                         onClick={() => setKktpExpandedId(kktpExpandedId === m.id ? null : m.id)}
                         className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"

@@ -1,3 +1,33 @@
+export const DEFAULT_ACCOUNTS = [
+  {
+    id: 'acc-super-1',
+    nama: 'Dra. Maria Agustina, M.Pd.',
+    jabatan: 'Kepala Sekolah / Koordinator Sistem',
+    username: 'superadmin',
+    password: 'super123',
+    role: 'super_admin',
+    aktif: true,
+  },
+  {
+    id: 'acc-admin-1',
+    nama: 'Pdt. Daniel Pratama, S.Th., M.Pd.K.',
+    jabatan: 'Guru PAK & Budi Pekerti (X–XII)',
+    username: 'admin',
+    password: 'admin123',
+    role: 'admin',
+    aktif: true,
+  },
+  {
+    id: 'acc-user-1',
+    nama: 'Peserta Didik / Pembaca',
+    jabatan: 'Siswa Kelas X–XII / Tamu',
+    username: 'user',
+    password: 'user123',
+    role: 'user',
+    aktif: true,
+  },
+];
+
 export const DEFAULT_PROFIL_GURU = {
   namaSekolah: 'SMA Negeri 1 Harapan Bangsa',
   npsn: '20109988',

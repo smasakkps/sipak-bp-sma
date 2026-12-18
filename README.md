@@ -1,4 +1,4 @@
-# SIPAK-BP SMA — Modul Ajar & Administrasi Guru Pendidikan Agama Kristen
+# SIAP-PAK-BP-SMA — Sistem Informasi Administrasi & Pembelajaran PAK & Budi Pekerti SMA/SMK
 
 Aplikasi web lengkap untuk Guru **Pendidikan Agama Kristen dan Budi Pekerti (PAK & BP)** jenjang **SMA/SMK (Kelas X, XI, dan XII)** berbasis **Kurikulum Merdeka (Keputusan Kepala BSKAP No. 032/H/KR/2024)**.
 

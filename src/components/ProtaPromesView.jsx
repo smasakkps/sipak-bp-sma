@@ -29,6 +29,7 @@ export default function ProtaPromesView({
   promesJadwal,
   onToggleWeek,
   onResetPromes,
+  isReadOnly = false,
 }) {
   const [subTab, setSubTab] = useState('prota'); // 'prota' | 'promes'
   const [semester, setSemester] = useState(1);
@@ -273,15 +274,19 @@ export default function ProtaPromesView({
         <div className="space-y-4">
           <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 text-xs text-blue-900">
             <span>
-              <strong>Tips Interaktif:</strong> Klik sel minggu (M1–M18) pada baris Bab untuk menandai atau mengubah jadwal pelaksanaan pembelajaran.
+              {isReadOnly
+                ? 'Jadwal pembelajaran per minggu selama satu semester.'
+                : <><strong>Tips Interaktif:</strong> Klik sel minggu (M1–M18) pada baris Bab untuk menandai atau mengubah jadwal pelaksanaan pembelajaran.</>}
             </span>
-            <button
-              onClick={onResetPromes}
-              className="inline-flex items-center gap-1 rounded-lg bg-white border border-blue-200 px-2.5 py-1 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset Jadwal Bawaan
-            </button>
+            {!isReadOnly && (
+              <button
+                onClick={onResetPromes}
+                className="inline-flex items-center gap-1 rounded-lg bg-white border border-blue-200 px-2.5 py-1 font-bold text-blue-800 hover:bg-blue-100 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset Jadwal Bawaan
+              </button>
+            )}
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
@@ -351,11 +356,13 @@ export default function ProtaPromesView({
                           return (
                             <td
                               key={w}
-                              onClick={() => onToggleWeek(m.id, w)}
-                              className={`border border-slate-200 text-center cursor-pointer select-none transition ${
+                              onClick={() => !isReadOnly && onToggleWeek(m.id, w)}
+                              className={`border border-slate-200 text-center select-none transition ${
+                                isReadOnly ? '' : 'cursor-pointer '
+                              }${
                                 active
-                                  ? 'bg-emerald-600 text-white font-bold hover:bg-emerald-700'
-                                  : 'hover:bg-blue-50 text-slate-300'
+                                  ? 'bg-emerald-600 text-white font-bold' + (isReadOnly ? '' : ' hover:bg-emerald-700')
+                                  : (isReadOnly ? '' : 'hover:bg-blue-50 ') + 'text-slate-300'
                               }`}
                             >
                               {active ? '✓' : ''}

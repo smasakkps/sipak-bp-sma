@@ -21,6 +21,7 @@ export default function ModulAjarView({
   selectedKelas,
   setSelectedKelas,
   onSaveModul,
+  isReadOnly = false,
 }) {
   const [semesterFilter, setSemesterFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -276,13 +277,15 @@ export default function ModulAjarView({
                   </div>
 
                   <div className="no-print flex flex-wrap gap-2">
-                    <button
-                      onClick={openEditModal}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
+                    {!isReadOnly && (
+                      <button
+                        onClick={openEditModal}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Edit
+                      </button>
+                    )}
                     <button
                       onClick={() => handleExportWordModul(activeModul)}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 py-1.5 text-xs font-bold cursor-pointer"

@@ -43,8 +43,9 @@ export default function AdministrasiGuruView({
   setBankSoal,
   pembinaan,
   setPembinaan,
+  isReadOnly = false,
 }) {
-  const subTab = initialSubTab || 'jurnal';
+  const subTab = isReadOnly ? 'soal' : initialSubTab || 'jurnal';
   const setSubTab = (tab) => {
     if (onChangeSubTab) onChangeSubTab(tab);
   };
@@ -260,7 +261,9 @@ export default function AdministrasiGuruView({
             { id: 'nilai', label: 'Buku Nilai & Rapor', icon: Award },
             { id: 'soal', label: 'Bank Soal & Kisi-Kisi', icon: FileQuestion },
             { id: 'pembinaan', label: 'Konseling & Rohkris', icon: HeartHandshake },
-          ].map((t) => {
+          ]
+            .filter((t) => (isReadOnly ? t.id === 'soal' : true))
+            .map((t) => {
             const Icon = t.icon;
             return (
               <button
@@ -712,16 +715,18 @@ export default function AdministrasiGuruView({
                 <Download className="w-3.5 h-3.5" />
                 Unduh Word
               </button>
-              <button
-                onClick={() => {
-                  setSoalForm({ ...soalForm, kelas: selectedKelas, kodeTp: modulsKelas[0]?.kodeTp || `${selectedKelas}.1.1` });
-                  setShowSoalModal(true);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2 text-xs font-bold cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                Tambah Soal
-              </button>
+              {!isReadOnly && (
+                <button
+                  onClick={() => {
+                    setSoalForm({ ...soalForm, kelas: selectedKelas, kodeTp: modulsKelas[0]?.kodeTp || `${selectedKelas}.1.1` });
+                    setShowSoalModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2 text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Tambah Soal
+                </button>
+              )}
             </div>
           </div>
 
@@ -735,12 +740,14 @@ export default function AdministrasiGuruView({
                     <span className="rounded-md bg-indigo-50 text-indigo-800 px-2 py-0.5">{q.jenis}</span>
                     <span className="rounded-md bg-amber-50 text-amber-900 px-2 py-0.5">{q.level}</span>
                   </div>
-                  <button
-                    onClick={() => setBankSoal(bankSoal.filter((x) => x.id !== q.id))}
-                    className="no-print text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {!isReadOnly && (
+                    <button
+                      onClick={() => setBankSoal(bankSoal.filter((x) => x.id !== q.id))}
+                      className="no-print text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 <p className="text-sm font-medium text-slate-900 leading-relaxed">{q.pertanyaan}</p>

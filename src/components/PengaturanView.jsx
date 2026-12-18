@@ -341,7 +341,7 @@ export default function PengaturanView({
             <div className="flex items-center justify-between mb-1">
               <label className="block font-bold text-slate-700">GitHub PAT (disimpan lokal di browser)</label>
               <a
-                href="https://github.com/settings/tokens/new?description=SIPAK-BP+SMA+Sync&scopes=repo"
+                href="https://github.com/settings/tokens/new?description=SIAP-PAK-BP-SMA+Sync&scopes=repo"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
