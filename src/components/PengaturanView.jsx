@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { School, Save, Download, Upload, RotateCcw, CheckCircle2, CloudUpload, CloudDownload, GitBranch } from 'lucide-react';
+import { School, Save, Download, Upload, RotateCcw, CheckCircle2, CloudUpload, CloudDownload, GitBranch, ExternalLink, Copy } from 'lucide-react';
 
 const GH_SYNC_KEY = 'sipak_bp_github_sync';
 
@@ -162,6 +162,24 @@ export default function PengaturanView({
     }
   };
 
+  const handleCopyAndOpenGitHubEdit = async () => {
+    const contentStr = JSON.stringify(getExportPayload(), null, 2);
+    try {
+      await navigator.clipboard.writeText(contentStr);
+      setSyncStatus({
+        type: 'success',
+        msg: 'Data JSON sudah disalin ke clipboard! Pada halaman editor GitHub yang terbuka, tekan Ctrl+A lalu Ctrl+V, kemudian klik "Commit changes".',
+      });
+    } catch {
+      setSyncStatus({
+        type: 'error',
+        msg: 'Browser membatasi salin otomatis; silakan unduh Backup JSON lalu unggah/tempel ke GitHub.',
+      });
+    }
+    const editUrl = `https://github.com/${ghConfig.repo.trim()}/edit/${ghConfig.branch.trim()}/${ghConfig.filePath.trim()}`;
+    window.open(editUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -317,7 +335,18 @@ export default function PengaturanView({
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">GitHub PAT (disimpan lokal di browser)</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-bold text-slate-700">GitHub PAT (disimpan lokal di browser)</label>
+              <a
+                href="https://github.com/settings/tokens/new?description=SIPAK-BP+SMA+Sync&scopes=repo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
+              >
+                Buat Token Baru
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
             <input
               type="password"
               placeholder="ghp_... atau github_pat_..."
@@ -326,6 +355,10 @@ export default function PengaturanView({
               className="w-full rounded-xl border border-slate-300 px-3 py-2"
             />
           </div>
+        </div>
+
+        <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed">
+          <strong>Cara cepat mendapatkan GitHub PAT:</strong> Klik <em>"Buat Token Baru"</em> di atas (izin <code>repo</code> sudah dicentang otomatis) → klik <strong>Generate token</strong> → salin token (<code>ghp_...</code>) dan tempel di kolom di atas. Token hanya tersimpan di browser perangkat Anda untuk keamanan akun.
         </div>
 
         {syncStatus.msg && (
@@ -359,6 +392,15 @@ export default function PengaturanView({
           >
             <CloudDownload className="w-4 h-4" />
             Tarik Data dari GitHub
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyAndOpenGitHubEdit}
+            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 px-4 py-2.5 text-xs font-bold cursor-pointer"
+          >
+            <Copy className="w-4 h-4" />
+            Tanpa Token: Salin JSON &amp; Buka GitHub
           </button>
         </div>
       </div>
