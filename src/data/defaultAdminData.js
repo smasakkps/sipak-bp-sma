@@ -7,6 +7,7 @@ export const DEFAULT_ACCOUNTS = [
     password: 'super123',
     role: 'super_admin',
     aktif: true,
+    fotoProfil: '',
   },
   {
     id: 'acc-admin-1',
@@ -16,28 +17,20 @@ export const DEFAULT_ACCOUNTS = [
     password: 'admin123',
     role: 'admin',
     aktif: true,
-  },
-  {
-    id: 'acc-user-1',
-    nama: 'Peserta Didik / Pembaca',
-    jabatan: 'Siswa Kelas X–XII / Tamu',
-    username: 'user',
-    password: 'user123',
-    role: 'user',
-    aktif: true,
+    fotoProfil: '',
   },
 ];
 
 export const DEFAULT_PROFIL_GURU = {
-  namaSekolah: 'SMA Negeri 1 Harapan Bangsa',
-  npsn: '20109988',
-  alamatSekolah: 'Jl. Merdeka Pendidikan No. 45, Kota Nusantara',
+  namaSekolah: 'SMA Negeri 1 Kuala Kapuas',
+  npsn: '30200255',
+  alamatSekolah: 'Jl. Tambun Bungai No. 1, Kuala Kapuas',
   tahunPelajaran: '2026/2027',
   namaGuru: 'Pdt. Daniel Pratama, S.Th., M.Pd.K.',
   nipGuru: '19880412 201503 1 002',
   namaKepsek: 'Dra. Maria Agustina, M.Pd.',
   nipKepsek: '19720817 199802 2 001',
-  kota: 'Nusantara',
+  kota: 'Kuala Kapuas',
   tanggalPengesahan: '13 Juli 2026',
 };
 

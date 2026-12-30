@@ -3,16 +3,23 @@ import React from 'react';
 export function KopSuratPrint({ profil, judul, subjudul }) {
   return (
     <div className="hidden print:block mb-6">
-      <div className="border-b-4 border-double border-slate-900 pb-3 text-center">
-        <h2 className="text-lg font-bold uppercase tracking-wide text-slate-900">
-          {profil.namaSekolah}
-        </h2>
-        <p className="text-xs text-slate-700">
-          {profil.alamatSekolah} • NPSN: {profil.npsn}
-        </p>
-        <p className="text-xs font-semibold text-slate-800 mt-0.5">
-          PERANGKAT AJAR &amp; ADMINISTRASI GURU PENDIDIKAN AGAMA KRISTEN DAN BUDI PEKERTI ({profil.tahunPelajaran})
-        </p>
+      <div className="border-b-4 border-double border-slate-900 pb-3 flex items-center gap-4">
+        <img
+          src="./logo-sekolah.jpg"
+          alt="Logo Sekolah"
+          className="w-16 h-16 object-contain shrink-0"
+        />
+        <div className="flex-1 text-center pr-16">
+          <h2 className="text-lg font-bold uppercase tracking-wide text-slate-900">
+            {profil.namaSekolah}
+          </h2>
+          <p className="text-xs text-slate-700">
+            {profil.alamatSekolah} • NPSN: {profil.npsn}
+          </p>
+          <p className="text-xs font-semibold text-slate-800 mt-0.5">
+            SIAP-PAK-BP-SMA — PERANGKAT AJAR &amp; ADMINISTRASI GURU PAK &amp; BP ({profil.tahunPelajaran})
+          </p>
+        </div>
       </div>
       {judul && (
         <div className="text-center mt-4 mb-3">

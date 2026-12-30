@@ -24,6 +24,7 @@ function fromBase64Utf8(b64) {
 export default function PengaturanView({
   profil,
   setProfil,
+  userRole = 'admin',
   getExportPayload,
   onBackupJson,
   onRestoreJson,
@@ -306,8 +307,10 @@ export default function PengaturanView({
         </form>
       </div>
 
-      {/* Sinkronisasi Cloud ke GitHub */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      {/* Sinkronisasi Cloud & Backup hanya untuk Super Admin */}
+      {userRole === 'super_admin' && (
+        <>
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <div className="flex items-center gap-3 border-b border-slate-100 pb-4 mb-4">
           <div className="rounded-xl bg-slate-900 p-2.5 text-white">
             <GitBranch className="w-5 h-5" />
@@ -451,6 +454,8 @@ export default function PengaturanView({
           </button>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

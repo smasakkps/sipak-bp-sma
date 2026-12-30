@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Cross,
   ShieldCheck,
   UserCog,
-  GraduationCap,
   Eye,
   EyeOff,
   LogIn,
@@ -17,7 +15,7 @@ const ROLE_CARDS = [
     role: 'super_admin',
     label: 'Super Admin',
     sub: 'Kepsek / Koordinator',
-    desc: 'Akses penuh seluruh modul, manajemen akun, hak akses, dan backup sistem.',
+    desc: 'Akses penuh seluruh modul, manajemen akun, hak akses, dan backup/sinkronisasi sistem.',
     icon: ShieldCheck,
     demoUser: 'superadmin',
     demoPass: 'super123',
@@ -28,23 +26,12 @@ const ROLE_CARDS = [
     role: 'admin',
     label: 'Admin',
     sub: 'Guru PAK & BP',
-    desc: 'Kelola CP/TP/ATP/KKTP, Modul Ajar, PROTA/PROMES, Jurnal, Nilai & Bank Soal.',
+    desc: 'Kelola CP/TP/ATP/KKTP, Modul Ajar, PROTA/PROMES, Jurnal, Presensi, Nilai, Bank Soal & Identitas.',
     icon: UserCog,
     demoUser: 'admin',
     demoPass: 'admin123',
     badge: 'bg-blue-100 text-blue-900 border-blue-300',
     ring: 'ring-blue-600 border-blue-500 bg-blue-50/60',
-  },
-  {
-    role: 'user',
-    label: 'User',
-    sub: 'Siswa / Pembaca',
-    desc: 'Akses baca Materi Ajar, Ayat Alkitab, LKPD, Jadwal Semester & Latihan Soal.',
-    icon: GraduationCap,
-    demoUser: 'user',
-    demoPass: 'user123',
-    badge: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-    ring: 'ring-emerald-600 border-emerald-500 bg-emerald-50/60',
   },
 ];
 
@@ -73,6 +60,7 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
 
     const matched = accounts.find(
       (acc) =>
+        (acc.role === 'super_admin' || acc.role === 'admin') &&
         acc.username.trim().toLowerCase() === username.trim().toLowerCase() &&
         acc.password === password
     );
@@ -88,8 +76,7 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
     }
 
     if (matched.role !== selectedRole) {
-      const roleName =
-        matched.role === 'super_admin' ? 'Super Admin' : matched.role === 'admin' ? 'Admin' : 'User';
+      const roleName = matched.role === 'super_admin' ? 'Super Admin' : 'Admin';
       setErrorMsg(`Akun "${matched.username}" terdaftar sebagai ${roleName}. Silakan pilih peran ${roleName} terlebih dahulu.`);
       return;
     }
@@ -105,9 +92,13 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
         {/* Left Branding Panel */}
         <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 p-7 md:p-9 text-white flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg">
-                <Cross className="w-6 h-6 stroke-[2.5]" />
+            <div className="flex items-center gap-3.5 mb-6">
+              <div className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0">
+                <img
+                  src="./logo-sekolah.jpg"
+                  alt="Logo SIAP-PAK-BP-SMA"
+                  className="w-full h-full object-contain rounded-lg"
+                />
               </div>
               <div>
                 <div className="text-xl font-extrabold tracking-tight">SIAP-PAK-BP-SMA</div>
@@ -124,7 +115,7 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
               Sistem Informasi Administrasi &amp; Pembelajaran PAK &amp; Budi Pekerti
             </h1>
             <p className="text-sm text-blue-100/90 mt-3 leading-relaxed">
-              Portal terpadu untuk mengelola CP, TP, ATP, KKTP, Modul Ajar lengkap 34 Bab, PROTA/PROMES, Jurnal Mengajar, Presensi, Buku Nilai Rapor, Bank Soal, dan Pembinaan Rohani.
+              Portal terpadu guru dan pimpinan sekolah untuk mengelola CP, TP, ATP, KKTP, Modul Ajar lengkap 34 Bab, PROTA/PROMES, Jurnal Mengajar, Presensi, Buku Nilai Rapor, Bank Soal, dan Pembinaan Rohani.
             </p>
           </div>
 
@@ -146,12 +137,12 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
           <div className="mb-5">
             <h2 className="text-xl font-extrabold text-slate-900">Masuk ke SIAP-PAK-BP-SMA</h2>
             <p className="text-xs text-slate-500 mt-1">
-              Pilih peran akses Anda (<strong>Super Admin</strong>, <strong>Admin</strong>, atau <strong>User</strong>), lalu masukkan kredensial akun.
+              Pilih peran akses Anda (<strong>Super Admin</strong> atau <strong>Admin</strong>), lalu masukkan kredensial akun.
             </p>
           </div>
 
-          {/* 3-Role Selector */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+          {/* 2-Role Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
             {ROLE_CARDS.map((card) => {
               const Icon = card.icon;
               const isSelected = selectedRole === card.role;
@@ -160,7 +151,7 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
                   key={card.role}
                   type="button"
                   onClick={() => handleSelectRole(card)}
-                  className={`text-left rounded-2xl border p-3 transition cursor-pointer ${
+                  className={`text-left rounded-2xl border p-3.5 transition cursor-pointer ${
                     isSelected
                       ? `${card.ring} ring-2 shadow-xs`
                       : 'border-slate-200 bg-white hover:bg-slate-50'
@@ -239,15 +230,15 @@ export default function LoginView({ profil, accounts, onLoginSuccess }) {
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
               Isi Cepat Akun Bawaan (Klik untuk uji coba peran):
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
               {ROLE_CARDS.map((c) => (
                 <button
                   key={c.role}
                   type="button"
                   onClick={() => handleQuickFill(c)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-left transition cursor-pointer"
+                  className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-left transition cursor-pointer"
                 >
-                  <div className="font-bold text-slate-900">{c.label}</div>
+                  <div className="font-bold text-slate-900">{c.label} ({c.sub})</div>
                   <div className="text-slate-500 font-mono">
                     {c.demoUser} / {c.demoPass}
                   </div>

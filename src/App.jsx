@@ -8,7 +8,6 @@ import {
   Settings,
   ShieldCheck,
   LogOut,
-  Cross,
   Menu,
   X,
 } from 'lucide-react';
@@ -63,7 +62,6 @@ function usePersistedState(key, defaultValue) {
 const ROLE_BADGE_MAP = {
   super_admin: { label: 'Super Admin', cls: 'bg-amber-400 text-slate-950' },
   admin: { label: 'Admin (Guru)', cls: 'bg-blue-500 text-white' },
-  user: { label: 'User (Siswa)', cls: 'bg-emerald-500 text-white' },
 };
 
 export default function App() {
@@ -87,6 +85,12 @@ export default function App() {
   const [bankSoal, setBankSoal] = usePersistedState('bankSoal', BANK_SOAL_DEFAULT);
   const [pembinaan, setPembinaan] = usePersistedState('pembinaan', DEFAULT_PEMBINAAN);
 
+  const validAccounts = accounts.filter((a) => a.role === 'super_admin' || a.role === 'admin');
+  const validSession =
+    currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin')
+      ? currentUser
+      : null;
+
   const handleLoginSuccess = (account) => {
     setCurrentUser({
       id: account.id,
@@ -94,14 +98,23 @@ export default function App() {
       jabatan: account.jabatan,
       username: account.username,
       role: account.role,
+      fotoProfil: account.fotoProfil || '',
     });
     setActiveNav('dashboard');
-    setAdminSubTab(account.role === 'user' ? 'soal' : 'jurnal');
+    setAdminSubTab('jurnal');
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     setMobileMenuOpen(false);
+  };
+
+  const handleUpdateProfilePhoto = (photoDataUrl) => {
+    if (!validSession) return;
+    setCurrentUser({ ...validSession, fotoProfil: photoDataUrl });
+    setAccounts((prev) =>
+      prev.map((acc) => (acc.id === validSession.id ? { ...acc, fotoProfil: photoDataUrl } : acc))
+    );
   };
 
   const handleNavigate = (tab, subTab) => {
@@ -134,7 +147,7 @@ export default function App() {
   const getExportPayload = () => ({
     app: 'SIAP-PAK-BP-SMA',
     exportedAt: new Date().toISOString(),
-    accounts,
+    accounts: validAccounts,
     profil,
     moduls,
     promesJadwal,
@@ -158,7 +171,9 @@ export default function App() {
   };
 
   const handleRestoreJson = (data) => {
-    if (Array.isArray(data.accounts)) setAccounts(data.accounts);
+    if (Array.isArray(data.accounts)) {
+      setAccounts(data.accounts.filter((a) => a.role === 'super_admin' || a.role === 'admin'));
+    }
     if (data.profil) setProfil(data.profil);
     if (Array.isArray(data.moduls)) setModuls(data.moduls);
     if (data.promesJadwal) setPromesJadwal(data.promesJadwal);
@@ -183,24 +198,22 @@ export default function App() {
     setPembinaan(DEFAULT_PEMBINAAN);
   };
 
-  if (!currentUser) {
-    return <LoginView profil={profil} accounts={accounts} onLoginSuccess={handleLoginSuccess} />;
+  if (!validSession) {
+    return <LoginView profil={profil} accounts={validAccounts} onLoginSuccess={handleLoginSuccess} />;
   }
 
-  const userRole = currentUser.role || 'user';
-  const isReadOnly = userRole === 'user';
-  const roleMeta = ROLE_BADGE_MAP[userRole] || ROLE_BADGE_MAP.user;
+  const userRole = validSession.role;
+  const isSuperAdmin = userRole === 'super_admin';
+  const roleMeta = ROLE_BADGE_MAP[userRole] || ROLE_BADGE_MAP.admin;
 
   const navItems = [
-    { id: 'dashboard', label: isReadOnly ? 'Beranda Belajar' : 'Beranda Guru', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Beranda Guru', icon: LayoutDashboard },
     { id: 'kurikulum', label: 'CP, TP, ATP & KKTP', icon: FileCheck2 },
     { id: 'modul', label: 'Materi & Modul Ajar', icon: BookOpen },
     { id: 'prota', label: 'PROTA & PROMES', icon: CalendarRange },
-    { id: 'admin', label: isReadOnly ? 'Latihan Soal' : 'Administrasi Harian', icon: ClipboardList },
-    ...(userRole === 'super_admin'
-      ? [{ id: 'akun', label: 'Manajemen Akun', icon: ShieldCheck }]
-      : []),
-    ...(!isReadOnly ? [{ id: 'pengaturan', label: 'Identitas & Backup', icon: Settings }] : []),
+    { id: 'admin', label: 'Administrasi Harian', icon: ClipboardList },
+    ...(isSuperAdmin ? [{ id: 'akun', label: 'Manajemen Akun', icon: ShieldCheck }] : []),
+    { id: 'pengaturan', label: isSuperAdmin ? 'Identitas & Backup' : 'Identitas', icon: Settings },
   ];
 
   const resolvedNav = navItems.some((n) => n.id === activeNav) ? activeNav : 'dashboard';
@@ -210,8 +223,12 @@ export default function App() {
       {/* Sidebar Desktop */}
       <aside className="no-print hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 bg-slate-950 text-white z-30">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shadow shrink-0">
-            <Cross className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow shrink-0">
+            <img
+              src="./logo-sekolah.jpg"
+              alt="Logo SIAP-PAK-BP-SMA"
+              className="w-full h-full object-contain rounded-lg"
+            />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-sm tracking-tight truncate">SIAP-PAK-BP-SMA</div>
@@ -266,12 +283,25 @@ export default function App() {
         </nav>
 
         <div className="p-4 border-t border-white/10 text-xs space-y-2.5">
-          <div>
-            <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold mb-1 ${roleMeta.cls}`}>
-              {roleMeta.label}
-            </span>
-            <div className="font-bold text-white truncate">{currentUser.nama}</div>
-            <div className="text-[11px] text-slate-400 truncate">{profil.namaSekolah}</div>
+          <div className="flex items-center gap-2.5">
+            {validSession.fotoProfil ? (
+              <img
+                src={validSession.fotoProfil}
+                alt={validSession.nama}
+                className="w-9 h-9 rounded-full object-cover border border-white/25 shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center font-bold text-amber-300 shrink-0">
+                {(validSession.nama || 'G').charAt(0)}
+              </div>
+            )}
+            <div className="min-w-0">
+              <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold mb-0.5 ${roleMeta.cls}`}>
+                {roleMeta.label}
+              </span>
+              <div className="font-bold text-white truncate">{validSession.nama}</div>
+              <div className="text-[11px] text-slate-400 truncate">{profil.namaSekolah}</div>
+            </div>
           </div>
           <button
             onClick={handleLogout}
@@ -286,13 +316,17 @@ export default function App() {
       {/* Mobile Top Header */}
       <header className="no-print lg:hidden sticky top-0 z-30 bg-slate-950 text-white px-4 py-3 flex items-center justify-between shadow">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
-            <Cross className="w-4 h-4 stroke-[2.5]" />
+          <div className="w-8 h-8 rounded-lg bg-white p-0.5 flex items-center justify-center shrink-0">
+            <img
+              src="./logo-sekolah.jpg"
+              alt="Logo"
+              className="w-full h-full object-contain rounded"
+            />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-sm leading-tight truncate">SIAP-PAK-BP-SMA</div>
             <div className="text-[10px] text-slate-400 truncate">
-              {roleMeta.label} • {currentUser.nama}
+              {roleMeta.label} • {validSession.nama}
             </div>
           </div>
         </div>
@@ -334,7 +368,7 @@ export default function App() {
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 text-white py-2.5 text-xs font-bold"
             >
               <LogOut className="w-4 h-4" />
-              Keluar ({currentUser.username})
+              Keluar ({validSession.username})
             </button>
           </div>
         </div>
@@ -365,7 +399,8 @@ export default function App() {
           {resolvedNav === 'dashboard' && (
             <DashboardView
               profil={profil}
-              currentUser={currentUser}
+              currentUser={validSession}
+              onUpdateProfilePhoto={handleUpdateProfilePhoto}
               moduls={moduls}
               siswa={siswa}
               jurnal={jurnal}
@@ -386,7 +421,6 @@ export default function App() {
               setSelectedKelas={setSelectedKelas}
               onSaveModul={handleSaveModul}
               onDeleteModul={handleDeleteModul}
-              isReadOnly={isReadOnly}
             />
           )}
 
@@ -397,7 +431,6 @@ export default function App() {
               selectedKelas={selectedKelas}
               setSelectedKelas={setSelectedKelas}
               onSaveModul={handleSaveModul}
-              isReadOnly={isReadOnly}
             />
           )}
 
@@ -410,7 +443,6 @@ export default function App() {
               promesJadwal={promesJadwal}
               onToggleWeek={handleTogglePromesWeek}
               onResetPromes={() => setPromesJadwal(buatDefaultPromesJadwal(moduls))}
-              isReadOnly={isReadOnly}
             />
           )}
 
@@ -434,22 +466,22 @@ export default function App() {
               setBankSoal={setBankSoal}
               pembinaan={pembinaan}
               setPembinaan={setPembinaan}
-              isReadOnly={isReadOnly}
             />
           )}
 
-          {resolvedNav === 'akun' && userRole === 'super_admin' && (
+          {resolvedNav === 'akun' && isSuperAdmin && (
             <ManajemenAkunView
-              accounts={accounts}
+              accounts={validAccounts}
               setAccounts={setAccounts}
-              currentUser={currentUser}
+              currentUser={validSession}
             />
           )}
 
-          {resolvedNav === 'pengaturan' && !isReadOnly && (
+          {resolvedNav === 'pengaturan' && (
             <PengaturanView
               profil={profil}
               setProfil={setProfil}
+              userRole={userRole}
               getExportPayload={getExportPayload}
               onBackupJson={handleBackupJson}
               onRestoreJson={handleRestoreJson}

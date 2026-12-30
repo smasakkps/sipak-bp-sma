@@ -4,7 +4,6 @@ import { ShieldCheck, UserPlus, Trash2, KeyRound, CheckCircle2, XCircle } from '
 const ROLE_LABELS = {
   super_admin: { label: 'Super Admin', badge: 'bg-amber-100 text-amber-900 border-amber-300' },
   admin: { label: 'Admin (Guru PAK)', badge: 'bg-blue-100 text-blue-900 border-blue-300' },
-  user: { label: 'User (Siswa/Tamu)', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
 };
 
 export default function ManajemenAkunView({ accounts, setAccounts, currentUser }) {
@@ -17,12 +16,14 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
   });
   const [msg, setMsg] = useState('');
 
+  const visibleAccounts = accounts.filter((a) => a.role === 'super_admin' || a.role === 'admin');
+
   const handleAddAccount = (e) => {
     e.preventDefault();
     setMsg('');
     const uname = form.username.trim().toLowerCase();
     if (!uname || !form.password.trim() || !form.nama.trim()) return;
-    if (accounts.some((a) => a.username.toLowerCase() === uname)) {
+    if (visibleAccounts.some((a) => a.username.toLowerCase() === uname)) {
       setMsg(`Username "${uname}" sudah digunakan.`);
       return;
     }
@@ -35,31 +36,32 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
       password: form.password,
       role: form.role,
       aktif: true,
+      fotoProfil: '',
     };
-    setAccounts([...accounts, newAcc]);
+    setAccounts([...visibleAccounts, newAcc]);
     setForm({ nama: '', jabatan: '', username: '', password: '', role: 'admin' });
     setMsg(`Akun "${uname}" berhasil ditambahkan.`);
   };
 
   const toggleActive = (id) => {
-    const target = accounts.find((a) => a.id === id);
+    const target = visibleAccounts.find((a) => a.id === id);
     if (!target) return;
     if (target.id === currentUser.id) {
       alert('Anda tidak dapat menonaktifkan akun yang sedang digunakan.');
       return;
     }
-    setAccounts(accounts.map((a) => (a.id === id ? { ...a, aktif: !a.aktif } : a)));
+    setAccounts(visibleAccounts.map((a) => (a.id === id ? { ...a, aktif: !a.aktif } : a)));
   };
 
   const handleResetPassword = (id) => {
     const newPass = window.prompt('Masukkan kata sandi baru untuk akun ini:');
     if (!newPass || !newPass.trim()) return;
-    setAccounts(accounts.map((a) => (a.id === id ? { ...a, password: newPass.trim() } : a)));
+    setAccounts(visibleAccounts.map((a) => (a.id === id ? { ...a, password: newPass.trim() } : a)));
     alert('Kata sandi berhasil diperbarui.');
   };
 
   const handleDelete = (id) => {
-    const target = accounts.find((a) => a.id === id);
+    const target = visibleAccounts.find((a) => a.id === id);
     if (!target) return;
     if (target.id === currentUser.id) {
       alert('Tidak dapat menghapus akun yang sedang login.');
@@ -67,13 +69,13 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
     }
     if (
       target.role === 'super_admin' &&
-      accounts.filter((a) => a.role === 'super_admin' && a.aktif).length <= 1
+      visibleAccounts.filter((a) => a.role === 'super_admin' && a.aktif).length <= 1
     ) {
       alert('Minimal harus ada satu Super Admin aktif.');
       return;
     }
     if (window.confirm(`Hapus akun "${target.username}" (${target.nama})?`)) {
-      setAccounts(accounts.filter((a) => a.id !== id));
+      setAccounts(visibleAccounts.filter((a) => a.id !== id));
     }
   };
 
@@ -88,28 +90,22 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">Manajemen Akun &amp; Hak Akses (Super Admin)</h2>
             <p className="text-xs text-slate-500">
-              Kelola pengguna SIAP-PAK-BP-SMA beserta tingkat kewenangan Super Admin, Admin (Guru PAK), dan User (Siswa/Pembaca).
+              Kelola pengguna SIAP-PAK-BP-SMA beserta tingkat kewenangan Super Admin dan Admin (Guru PAK).
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
             <div className="font-extrabold text-amber-950 mb-1">1. Super Admin</div>
             <p className="text-slate-700 leading-relaxed">
-              Akses penuh seluruh sistem: Manajemen Akun &amp; Reset Sandi, Identitas Sekolah, Backup/Sync GitHub, Kurikulum (CP/TP/ATP/KKTP), Modul Ajar, PROTA/PROMES, serta seluruh Administrasi Guru.
+              Akses penuh seluruh sistem: Manajemen Akun &amp; Reset Sandi, Identitas Sekolah, Backup/Restore JSON &amp; Sinkronisasi GitHub, Kurikulum (CP/TP/ATP/KKTP), Modul Ajar, PROTA/PROMES, serta seluruh Administrasi Guru.
             </p>
           </div>
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4">
             <div className="font-extrabold text-blue-950 mb-1">2. Admin (Guru PAK &amp; BP)</div>
             <p className="text-slate-700 leading-relaxed">
-              Mengelola CP/TP/ATP/KKTP, mengedit Modul Ajar &amp; LKPD, mengatur PROTA/PROMES, mencatat Jurnal, Presensi, Buku Nilai &amp; Rapor, Bank Soal, Konseling, dan Identitas/Sync GitHub.
-            </p>
-          </div>
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-            <div className="font-extrabold text-emerald-950 mb-1">3. User (Siswa / Pembaca)</div>
-            <p className="text-slate-700 leading-relaxed">
-              Mode baca &amp; belajar: melihat CP/TP/ATP/KKTP, membaca Materi &amp; Ayat Alkitab, mengunduh/mencetak LKPD, melihat Jadwal Semester, serta mengerjakan Latihan Soal tanpa akses data nilai/konseling guru.
+              Mengelola CP/TP/ATP/KKTP, mengedit Modul Ajar &amp; LKPD, mengatur PROTA/PROMES, mencatat Jurnal, Presensi, Buku Nilai &amp; Rapor, Bank Soal, Konseling &amp; Rohkris, serta mengisi Identitas Sekolah (tanpa menu Backup/Reset &amp; Manajemen Akun).
             </p>
           </div>
         </div>
@@ -142,13 +138,12 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
               >
                 <option value="super_admin">Super Admin</option>
                 <option value="admin">Admin (Guru PAK)</option>
-                <option value="user">User (Siswa / Pembaca)</option>
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Jabatan / Keterangan Kelas</label>
+              <label className="block font-bold text-slate-700 mb-1">Jabatan / Keterangan</label>
               <input
-                placeholder="Contoh: Guru PAK Kelas XI / Siswa X-1"
+                placeholder="Contoh: Guru PAK Kelas XI"
                 value={form.jabatan}
                 onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2"
@@ -190,7 +185,7 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
         {/* Daftar Akun */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Daftar Akun Terdaftar ({accounts.length})</h3>
+            <h3 className="text-sm font-bold text-slate-900">Daftar Akun Terdaftar ({visibleAccounts.length})</h3>
             <span className="text-xs text-slate-500">
               Sedang login: <strong>{currentUser.username}</strong>
             </span>
@@ -207,8 +202,8 @@ export default function ManajemenAkunView({ accounts, setAccounts, currentUser }
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {accounts.map((acc) => {
-                  const roleMeta = ROLE_LABELS[acc.role] || ROLE_LABELS.user;
+                {visibleAccounts.map((acc) => {
+                  const roleMeta = ROLE_LABELS[acc.role] || ROLE_LABELS.admin;
                   return (
                     <tr key={acc.id} className="hover:bg-slate-50">
                       <td className="p-3">

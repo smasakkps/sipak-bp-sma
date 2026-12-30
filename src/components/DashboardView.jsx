@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   BookOpen,
   FileCheck2,
@@ -11,12 +11,16 @@ import {
   ArrowRight,
   Sparkles,
   CheckCircle2,
+  Camera,
+  Trash2,
+  UserCircle2,
 } from 'lucide-react';
 import { hitungNilaiAkhir } from '../utils/exportHelpers';
 
 export default function DashboardView({
   profil,
   currentUser,
+  onUpdateProfilePhoto,
   moduls,
   siswa,
   jurnal,
@@ -27,13 +31,43 @@ export default function DashboardView({
   setSelectedKelas,
   onNavigate,
 }) {
-  const isUserRole = currentUser?.role === 'user';
-  const roleLabel =
-    currentUser?.role === 'super_admin'
-      ? 'Super Admin'
-      : currentUser?.role === 'admin'
-      ? 'Admin (Guru PAK)'
-      : 'User (Siswa / Pembaca)';
+  const photoInputRef = useRef(null);
+  const [photoMsg, setPhotoMsg] = useState('');
+
+  const roleLabel = currentUser?.role === 'super_admin' ? 'Super Admin' : 'Admin (Guru PAK)';
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhotoMsg('Pilih file gambar (JPG, PNG, WEBP).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 256;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.85);
+        onUpdateProfilePhoto?.(compressed);
+        setPhotoMsg('Foto profil berhasil diperbarui!');
+        setTimeout(() => setPhotoMsg(''), 2500);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   const getStatsKelas = (k) => {
     const list = moduls.filter((m) => m.kelas === k);
     const totalJp = list.reduce((acc, m) => acc + (Number(m.alokasiJp) || 0), 0);
@@ -65,23 +99,79 @@ export default function DashboardView({
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
+      {/* Hero Banner + Input Foto Profil Guru */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-950 via-blue-900 to-sky-800 p-6 md:p-8 text-white shadow-lg">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              SIAP-PAK-BP-SMA • {roleLabel} • TA {profil.tahunPelajaran}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 max-w-3xl">
+            {/* Avatar & Upload Foto Profil */}
+            <div className="flex flex-col items-center gap-2 shrink-0">
+              <div className="relative group">
+                <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white/15 border-2 border-white/30 shadow-lg flex items-center justify-center">
+                  {currentUser?.fotoProfil ? (
+                    <img
+                      src={currentUser.fotoProfil}
+                      alt={`Foto ${currentUser.nama}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UserCircle2 className="w-14 h-14 text-blue-100/80" />
+                  )}
+                </div>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  title="Unggah / Ganti Foto Profil"
+                  className="absolute -bottom-2 -right-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 p-2 shadow-md transition cursor-pointer"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  className="text-[11px] font-bold text-amber-300 hover:underline cursor-pointer"
+                >
+                  {currentUser?.fotoProfil ? 'Ganti Foto' : 'Input Foto Profil'}
+                </button>
+                {currentUser?.fotoProfil && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateProfilePhoto?.('')}
+                    title="Hapus Foto Profil"
+                    className="text-rose-200 hover:text-rose-100 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {photoMsg && (
+                <span className="text-[10px] font-semibold bg-emerald-500/30 border border-emerald-300/40 rounded-md px-2 py-0.5 text-emerald-100">
+                  {photoMsg}
+                </span>
+              )}
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-              Selamat Datang, {currentUser?.nama || profil.namaGuru}
-            </h1>
-            <p className="text-sm md:text-base text-blue-100 leading-relaxed">
-              {isUserRole
-                ? 'Portal pembelajaran Pendidikan Agama Kristen dan Budi Pekerti (CP, TP, ATP, Materi Ajar, Ayat Alkitab, LKPD, dan Latihan Soal) untuk SMA/SMK Kelas X, XI, dan XII di '
-                : 'Pusat Perangkat Ajar lengkap Pendidikan Agama Kristen dan Budi Pekerti (CP, TP, ATP, KKTP, Modul Ajar, Materi Alkitabiah, LKPD) serta Administrasi Guru SMA/SMK Kelas X, XI, dan XII di '}
-              <span className="font-semibold text-white">{profil.namaSekolah}</span>.
-            </p>
+
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                SIAP-PAK-BP-SMA • {roleLabel} • TA {profil.tahunPelajaran}
+              </div>
+              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+                Selamat Datang, {currentUser?.nama || profil.namaGuru}
+              </h1>
+              <p className="text-sm md:text-base text-blue-100 leading-relaxed">
+                Pusat Perangkat Ajar lengkap Pendidikan Agama Kristen dan Budi Pekerti (CP, TP, ATP, KKTP, Modul Ajar, Materi Alkitabiah, LKPD) serta Administrasi Guru SMA/SMK Kelas X, XI, dan XII di{' '}
+                <span className="font-semibold text-white">{profil.namaSekolah}</span>.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2.5 shrink-0">
@@ -164,9 +254,7 @@ export default function DashboardView({
       {/* Menu Cepat Administrasi + Status Kelengkapan */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-base font-bold text-slate-800 mb-4">
-            {isUserRole ? 'Menu Belajar Siswa PAK & BP' : 'Akses Cepat Administrasi Guru PAK & BP'}
-          </h2>
+          <h2 className="text-base font-bold text-slate-800 mb-4">Akses Cepat Administrasi Guru PAK &amp; BP</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               {
@@ -190,42 +278,29 @@ export default function DashboardView({
                 color: 'bg-emerald-50 text-emerald-700',
                 target: 'prota',
               },
-              ...(!isUserRole
-                ? [
-                    {
-                      title: 'Jurnal Mengajar & Presensi',
-                      desc: 'Agenda harian kelas, rekap hadir/sakit/izin/alfa siswa',
-                      icon: ClipboardList,
-                      color: 'bg-amber-50 text-amber-700',
-                      target: 'admin',
-                    },
-                    {
-                      title: 'Buku Nilai & Rapor KKTP',
-                      desc: 'Nilai TP, PTS, PAS, Predikat KKTP, & Deskripsi Rapor otomatis',
-                      icon: Award,
-                      color: 'bg-purple-50 text-purple-700',
-                      target: 'admin',
-                      subTab: 'nilai',
-                    },
-                    {
-                      title: 'Bank Soal & Konseling Pastoral',
-                      desc: 'Kumpulan soal HOTS Alkitabiah & catatan pembinaan Rohkris',
-                      icon: HeartHandshake,
-                      color: 'bg-rose-50 text-rose-700',
-                      target: 'admin',
-                      subTab: 'soal',
-                    },
-                  ]
-                : [
-                    {
-                      title: 'Latihan Soal & Kisi-Kisi',
-                      desc: 'Kumpulan soal Pilihan Ganda & Uraian HOTS Kelas 10–12',
-                      icon: GraduationCap,
-                      color: 'bg-rose-50 text-rose-700',
-                      target: 'admin',
-                      subTab: 'soal',
-                    },
-                  ]),
+              {
+                title: 'Jurnal Mengajar & Presensi',
+                desc: 'Agenda harian kelas, rekap hadir/sakit/izin/alfa siswa',
+                icon: ClipboardList,
+                color: 'bg-amber-50 text-amber-700',
+                target: 'admin',
+              },
+              {
+                title: 'Buku Nilai & Rapor KKTP',
+                desc: 'Nilai TP, PTS, PAS, Predikat KKTP, & Deskripsi Rapor otomatis',
+                icon: Award,
+                color: 'bg-purple-50 text-purple-700',
+                target: 'admin',
+                subTab: 'nilai',
+              },
+              {
+                title: 'Bank Soal & Konseling Pastoral',
+                desc: 'Kumpulan soal HOTS Alkitabiah & catatan pembinaan Rohkris',
+                icon: HeartHandshake,
+                color: 'bg-rose-50 text-rose-700',
+                target: 'admin',
+                subTab: 'soal',
+              },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -248,79 +323,54 @@ export default function DashboardView({
         </div>
 
         {/* Checklist Kelengkapan Administrasi */}
-        {!isUserRole ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-slate-800">Kelengkapan Administrasi</h2>
-                <span className="rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5">
-                  {checklistAdmin.filter((c) => c.siap).length}/{checklistAdmin.length} Siap
-                </span>
-              </div>
-              <ul className="space-y-2.5">
-                {checklistAdmin.map((c) => (
-                  <li
-                    key={c.label}
-                    onClick={() => onNavigate(c.tab)}
-                    className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-blue-700 cursor-pointer"
-                  >
-                    <CheckCircle2
-                      className={`w-4 h-4 shrink-0 ${c.siap ? 'text-emerald-600' : 'text-slate-300'}`}
-                    />
-                    <span>{c.label}</span>
-                  </li>
-                ))}
-              </ul>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-bold text-slate-800">Kelengkapan Administrasi</h2>
+              <span className="rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5">
+                {checklistAdmin.filter((c) => c.siap).length}/{checklistAdmin.length} Siap
+              </span>
             </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Jurnal Mengajar Terbaru
-              </h3>
-              {jurnal.slice(0, 2).map((j) => (
-                <div key={j.id} className="mb-2 last:mb-0 rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-blue-700">
-                    <span>Kelas {j.kelasLabel} • TP {j.kodeTp}</span>
-                    <span className="text-slate-400">{j.tanggal}</span>
-                  </div>
-                  <p className="text-xs text-slate-700 font-medium mt-0.5 line-clamp-1">{j.materi}</p>
-                </div>
+            <ul className="space-y-2.5">
+              {checklistAdmin.map((c) => (
+                <li
+                  key={c.label}
+                  onClick={() => onNavigate(c.tab)}
+                  className="flex items-center gap-2.5 text-xs text-slate-700 hover:text-blue-700 cursor-pointer"
+                >
+                  <CheckCircle2
+                    className={`w-4 h-4 shrink-0 ${c.siap ? 'text-emerald-600' : 'text-slate-300'}`}
+                  />
+                  <span>{c.label}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-        ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-800 mb-2">Panduan Belajar SIAP-PAK-BP-SMA</h2>
-              <p className="text-xs text-slate-600 leading-relaxed mb-3">
-                Anda masuk sebagai <strong>User (Siswa / Pembaca)</strong>. Anda dapat membaca seluruh Capaian Pembelajaran, materi Alkitabiah 34 Bab, LKPD, jadwal semester, serta berlatih soal.
-              </p>
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950">
-                <strong>Ayat Pedoman Belajar:</strong>
-                <p className="font-bible italic mt-1">
-                  “Takut akan TUHAN adalah permulaan pengetahuan, tetapi orang bodoh menghina hikmat dan didikan.” (Amsal 1:7)
-                </p>
+
+          <div className="mt-5 pt-4 border-t border-slate-100">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Jurnal Mengajar Terbaru
+            </h3>
+            {jurnal.slice(0, 2).map((j) => (
+              <div key={j.id} className="mb-2 last:mb-0 rounded-lg bg-slate-50 p-2.5 border border-slate-100">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-blue-700">
+                  <span>Kelas {j.kelasLabel} • TP {j.kodeTp}</span>
+                  <span className="text-slate-400">{j.tanggal}</span>
+                </div>
+                <p className="text-xs text-slate-700 font-medium mt-0.5 line-clamp-1">{j.materi}</p>
               </div>
-            </div>
-            <button
-              onClick={() => onNavigate('modul')}
-              className="mt-4 w-full rounded-xl bg-blue-700 hover:bg-blue-800 text-white py-2.5 text-xs font-bold cursor-pointer"
-            >
-              Mulai Belajar Kelas {selectedKelas} →
-            </button>
+            ))}
           </div>
-        )}
+        </div>
       </div>
 
       {/* Footer Info */}
-      <div className={`grid grid-cols-2 ${isUserRole ? 'sm:grid-cols-2' : 'sm:grid-cols-4'} gap-3 text-center`}>
-        {!isUserRole && (
-          <div className="rounded-xl bg-white border border-slate-200 p-3">
-            <Users className="w-4 h-4 mx-auto text-blue-600 mb-1" />
-            <div className="text-lg font-extrabold text-slate-800">{siswa.length}</div>
-            <div className="text-[11px] text-slate-500">Total Siswa Terdaftar</div>
-          </div>
-        )}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+        <div className="rounded-xl bg-white border border-slate-200 p-3">
+          <Users className="w-4 h-4 mx-auto text-blue-600 mb-1" />
+          <div className="text-lg font-extrabold text-slate-800">{siswa.length}</div>
+          <div className="text-[11px] text-slate-500">Total Siswa Terdaftar</div>
+        </div>
         <div className="rounded-xl bg-white border border-slate-200 p-3">
           <BookOpen className="w-4 h-4 mx-auto text-indigo-600 mb-1" />
           <div className="text-lg font-extrabold text-slate-800">{moduls.length}</div>
@@ -331,13 +381,11 @@ export default function DashboardView({
           <div className="text-lg font-extrabold text-slate-800">{bankSoal.length}</div>
           <div className="text-[11px] text-slate-500">Koleksi Bank Soal</div>
         </div>
-        {!isUserRole && (
-          <div className="rounded-xl bg-white border border-slate-200 p-3">
-            <HeartHandshake className="w-4 h-4 mx-auto text-rose-600 mb-1" />
-            <div className="text-lg font-extrabold text-slate-800">{pembinaan.length}</div>
-            <div className="text-[11px] text-slate-500">Log Konseling &amp; Rohkris</div>
-          </div>
-        )}
+        <div className="rounded-xl bg-white border border-slate-200 p-3">
+          <HeartHandshake className="w-4 h-4 mx-auto text-rose-600 mb-1" />
+          <div className="text-lg font-extrabold text-slate-800">{pembinaan.length}</div>
+          <div className="text-[11px] text-slate-500">Log Konseling &amp; Rohkris</div>
+        </div>
       </div>
     </div>
   );
